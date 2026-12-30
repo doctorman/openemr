@@ -38,6 +38,11 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      */
     protected $batch;
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.

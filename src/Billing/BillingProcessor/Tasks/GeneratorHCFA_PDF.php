@@ -59,6 +59,11 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
      */
     protected $createNewPage;
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.
@@ -218,9 +223,16 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     {
         // If a writable edi directory exists (and it should), write the pdf to it.
         $fh = @fopen(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/{$this->batch->getBatFilename()}", 'a');
+        $written = false;
         if ($fh) {
-            fwrite($fh, (string) $this->pdf->ezOutput());
+            $content = (string) $this->pdf->ezOutput();
+            $written = fwrite($fh, $content) === strlen($content);
             fclose($fh);
+        }
+
+        if (!$written) {
+            $this->printToScreen(xl('Error Generating Batch File') . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file
