@@ -297,6 +297,8 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
     }
 
     $alertmsg = '';
+    $reqFailed = false;
+    $reqMsg = '';
     $isDorn = isDornLab($ppid) ?? false;
 
     if (!empty($_POST['bn_xmit'])) {
@@ -441,7 +443,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                         if ($gbl_lab === 'labcorp' && $isDorn === false) {
                             $order_log .= "\n" . date('Y-m-d H:i') . " " .
                                 xlt("Generating and charting requisition for PSC Hold Order") . "...\n";
-                            labcorp_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
+                            $reqFailed = !labcorp_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
                         }
                     }
                 } else {
@@ -451,9 +453,9 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                         $order_log .= "\n" . date('Y-m-d H:i') . " " .
                             xlt("Generating requisition based on order HL7 content") . "...\n" . $hl7 . "\n";
                         if ($gbl_lab === 'labcorp') {
-                            labcorp_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
+                            $reqFailed = !labcorp_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
                         } else {
-                            universal_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
+                            $reqFailed = !universal_ereqForm($pid, $encounter, $formid, $reqStr, $savereq);
                         }
                     }
                 }
@@ -467,6 +469,12 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                     $order_log = $alertmsg;
                 }
             }
+            if ($reqFailed) {
+                $reqMsg = empty($_POST['bn_save_ereq'])
+                    ? xl('The order was sent, but the requisition was not saved. Do not send the order again. Use Manual eREQ to print the requisition.')
+                    : xl('The requisition was not created. Check the order and try Manual eREQ again.');
+                $order_log .= "\n" . date('Y-m-d H:i') . " " . $reqMsg;
+            }
             file_put_contents($log_file, $order_log);
         }
 
@@ -475,6 +483,11 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
     unset($_POST['bn_save']);
     $reload_url = $rootdir . '/patient_file/encounter/view_form.php?formname=procedure_order&id=' . attr($formid);
     if (empty($order_data)) {
+        if (!empty($reqFailed)) {
+            // Warn, then reload with a GET so a refresh cannot send the order again.
+            echo '<script>alert(' . js_escape($reqMsg) . '); window.location.replace(' . js_escape($reload_url) . ');</script>';
+            exit;
+        }
         header('Location:' . $reload_url);
     }
 }

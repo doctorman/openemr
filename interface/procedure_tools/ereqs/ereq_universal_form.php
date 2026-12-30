@@ -19,7 +19,7 @@ use Mpdf\Mpdf;
 $form_id = $_REQUEST['formid'];
 //$_REQUEST['debug'] = 'yes';
 
-function universal_ereqForm($pid, $encounter, $form_id, $reqStr = null, $doDoc = true, $gbl_lab = null): void
+function universal_ereqForm($pid, $encounter, $form_id, $reqStr = null, $doDoc = true, $gbl_lab = null): bool
 {
 
     $styleSheet =  <<<STYLES
@@ -379,7 +379,7 @@ STYLES;
         foreach ($all_diagnoses as $diagnosis) {
             $splitCode = explode(":", (string) $diagnosis);
             if (!empty($splitCode)) {
-                $codesOnlyArray[] = !empty($splitCode[1]) ? $splitCode[1] : $splitCode;
+                $codesOnlyArray[] = !empty($splitCode[1]) ? $splitCode[1] : $splitCode[0];
             }
         }
         for ($i = 0; $i < 8; $i++) {
@@ -744,7 +744,7 @@ STYLES;
 //-----------patch in exclude dodoc
         if ($_REQUEST['debug'] || !$doDoc) {
             $mpdf->Output($filename, "I");
-            return;
+            return true;
         }
         $mpdfData = $mpdf->Output($filename, "S");
 
@@ -758,8 +758,8 @@ STYLES;
         $d = new Document();
         $good = $d->createDocument($pid, $DOCUMENT_CATEGORY, $filename, "application/pdf", $mpdfData);
         if (!empty($good)) {
-            echo $good;
-            exit;
+            error_log('Requisition not filed for order ' . $form_id . ': ' . $good);
+            return false;
         }
         $unique = date('y-m-d-H:i:s', time());
         $documentationOf = "$unique";
@@ -767,14 +767,14 @@ STYLES;
             "UPDATE documents SET documentationOf = ?, list_id = ? WHERE id = ?",
             [$documentationOf, $form_id, $d->id]
         );
+        return true;
     } catch (\Throwable $e) {
-        echo "Message: " . $e->getMessage();
-        echo "";
-        echo "getCode(): " . $e->getCode();
-        echo "";
-        echo "__toString(): " . $e->__toString();
+        error_log('Requisition not created for order ' . $form_id . ': ' . $e->getMessage());
+        return false;
     }
 }
 if ($_REQUEST['debug']) {
-    universal_ereqForm($pid, $encounter, $form_id);
+    if (!universal_ereqForm($pid, $encounter, $form_id)) {
+        echo xlt('The requisition could not be created.');
+    }
 }
