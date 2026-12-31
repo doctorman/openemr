@@ -170,7 +170,8 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         if ($success) {
             $this->printToScreen(xl('HCFA Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
+            $this->printToScreen(xl('Error Generating Batch File') . ': ' . $this->batch->getBatFilename() . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file

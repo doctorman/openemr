@@ -231,7 +231,7 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
         }
 
         if (!$written) {
-            $this->printToScreen(xl('Error Generating Batch File') . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
+            $this->printToScreen(xl('Error Generating Batch File') . ': ' . $this->batch->getBatFilename() . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
             return;
         }
 

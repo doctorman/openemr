@@ -28,7 +28,6 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -95,7 +94,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             }
         }
 
-        foreach (QueryUtils::fetchRecords('SELECT id, name, x12_sftp_local_dir FROM x12_partners') as $partner) {
+        foreach ($this->partnerRecords() as $partner) {
             $id = $partner['id'] ?? null;
             if ((!is_int($id) && !is_string($id)) || !isset($selected[$id])) {
                 continue;
@@ -103,7 +102,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
             // A partner with no local directory has its file saved in the site's EDI directory.
             $directory = $partner['x12_sftp_local_dir'] ?? null;
-            $reason = is_string($directory)
+            $reason = is_string($directory) && $directory !== ''
                 ? $this->unwritableReason($directory, true)
                 : $this->unwritableReason($this->ediDirectory());
             if ($reason !== null) {
@@ -133,7 +132,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
             $has_dir = true;
-            if (!isset($row['x12_sftp_local_dir'])) {
+            if (!isset($row['x12_sftp_local_dir']) || $row['x12_sftp_local_dir'] === '') {
                 // Local Directory not set
                 $has_dir = false;
                 $this->printToScreen(xl("No directory for X12 partner " . $row['name']));

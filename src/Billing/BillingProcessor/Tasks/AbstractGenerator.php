@@ -21,6 +21,7 @@ use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\GeneratorCanValidateInterface;
 use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -69,6 +70,14 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
     }
 
     /**
+     * @return array<array<mixed>>
+     */
+    protected function partnerRecords(): array
+    {
+        return QueryUtils::fetchRecords('SELECT id, name, x12_sftp_local_dir FROM x12_partners');
+    }
+
+    /**
      * A batch file has one envelope, taken from its first claim, so it can only serve one partner.
      *
      * @param array<BillingClaim> $claims
@@ -87,7 +96,18 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
             return null;
         }
 
-        return xl('No claims were processed. The selected claims belong to more than one X12 partner. Select the claims of one partner at a time.');
+        $names = [];
+        foreach ($this->partnerRecords() as $record) {
+            $id = $record['id'] ?? null;
+            $name = $record['name'] ?? null;
+            if ((is_int($id) || is_string($id)) && isset($partners[$id]) && is_string($name)) {
+                $names[] = $name;
+            }
+        }
+
+        $reason = xl('No claims were processed. The selected claims belong to more than one X12 partner. Select the claims of one partner at a time.');
+
+        return $names === [] ? $reason : $reason . ' (' . implode(', ', $names) . ')';
     }
 
     /**

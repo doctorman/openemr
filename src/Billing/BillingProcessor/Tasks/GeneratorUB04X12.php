@@ -152,7 +152,8 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
         if ($success) {
             $this->printToScreen(xl('X-12 Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
+            $this->printToScreen(xl('Error Generating Batch File') . ': ' . $this->batch->getBatFilename() . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file
