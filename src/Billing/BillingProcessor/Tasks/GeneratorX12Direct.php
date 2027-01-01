@@ -333,6 +333,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $list = "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
                 // This is the final, validated claim, write to the edi location for this x12 partner
+                $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
                 if (!$created_batch->write_batch_file()) {
                     $list .= "<li class='list-group-item list-group-item-danger'>" .
                         xlt('Error Generating Batch File') . ": " . $x12_partner_name . ". " .
